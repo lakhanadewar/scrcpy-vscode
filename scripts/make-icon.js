@@ -1,5 +1,5 @@
 'use strict';
-// Generates media/icon.png (a phone outline, inspired by the Lucide "smartphone" icon, ISC) with no dependencies.
+// Generates media/icon.png (the Lucide "monitor-smartphone" icon (ISC)) with no dependencies.
 const fs = require('fs');
 const zlib = require('zlib');
 const N = 256, SS = 4;
@@ -11,20 +11,30 @@ const sdRoundRect = (px, py, cx, cy, hw, hh, r) => {
 };
 const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 
+// Lucide "monitor-smartphone" (ISC) as polylines on a 24-unit grid, stroke width 2, round caps.
+const arc = (cx, cy, r, from, to, n = 12) => Array.from({ length: n + 1 }, (_, i) => {
+  const t = ((from + (to - from) * (i / n)) * Math.PI) / 180;
+  return [cx + r * Math.cos(t), cy + r * Math.sin(t)];
+});
+const LINES = [
+  [[10, 14], [10, 18]],
+  [[7, 18], [11, 18]],
+  [[18, 5], ...arc(16, 5, 2, 0, -90), [4, 3], ...arc(4, 5, 2, -90, -180), [2, 12], ...arc(4, 12, 2, 180, 90), [11, 14]],
+];
+const distSeg = (px, py, [ax, ay], [bx, by]) => {
+  const dx = bx - ax, dy = by - ay, t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy || 1)));
+  return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+};
+
 function shade(x, y) {
-  // work in a 24-unit grid like Lucide: phone rect x 5..19, y 2..22, rx 2, stroke 2
-  const u = N / 24 * 0.78, ox = (N - 24 * u) / 2, oy = (N - 24 * u) / 2;
+  const u = N / 24 * 0.66, ox = (N - 24 * u) / 2, oy = (N - 24 * u) / 2;
   const gx = (x - ox) / u, gy = (y - oy) / u;
-  let col = BG, a = 1;
   const bg = sdRoundRect(x, y, N / 2, N / 2, N / 2, N / 2, 56);
   if (bg > 0) return [0, 0, 0, 0];
-  const body = sdRoundRect(gx, gy, 12, 12, 7, 10, 2);
-  const ring = Math.abs(body) - 1;                       // stroke width 2
-  if (body < -1) col = mix(col, FG, 0.12);               // faint screen tint
-  const cover = (d) => Math.min(1, Math.max(0, 0.5 - d * u));
-  col = mix(col, FG, cover(ring));
-  col = mix(col, FG, cover(Math.hypot(gx - 12, gy - 18) - 1)); // home dot
-  return [...col, a];
+  let d = Math.abs(sdRoundRect(gx, gy, 18.5, 15, 3.5, 6, 2));      // phone: rect x15 y9 w7 h12 rx2
+  for (const line of LINES) for (let i = 0; i + 1 < line.length; i++) d = Math.min(d, distSeg(gx, gy, line[i], line[i + 1]));
+  const cover = Math.min(1, Math.max(0, 0.5 - (d - 1) * u));
+  return [...mix(BG, FG, cover), 1];
 }
 
 const raw = Buffer.alloc((N * 4 + 1) * N);

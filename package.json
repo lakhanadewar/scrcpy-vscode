@@ -2,7 +2,7 @@
   "name": "scrcpy-screen",
   "displayName": "Android Screen (scrcpy)",
   "description": "Mirror and control your Android phone inside VS Code, powered by scrcpy. Unofficial; not affiliated with the scrcpy project.",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "publisher": "lakhan",
   "icon": "media/icon.png",
   "license": "MIT",

@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.4.1
+- Activity Bar and extension icons now use Lucide's monitor-smartphone icon.
+
 ## 0.4.0
 - Activity Bar icon: click it to see the phone in the sidebar. The editor-panel command still works; both can be open at once.
 - Streaming pauses while nothing is visible and resumes when shown again.
