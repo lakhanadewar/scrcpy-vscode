@@ -7,8 +7,11 @@ const { resolveTools, listDevices } = require('./tools');
 const { Session } = require('./session');
 const { downloadAdb } = require('./adbDownload');
 
+/** The editor panel and/or the sidebar view; all of them show the same session. */
+const views = new Set();
 /** @type {vscode.WebviewPanel | undefined} */
 let panel;
+let hiddenStop = false;
 let session;
 let generation = 0;
 let output;
@@ -41,6 +44,9 @@ function activate(context) {
 
   context.subscriptions.push(
     output, status,
+    vscode.window.registerWebviewViewProvider('scrcpyScreen.view', {
+      resolveWebviewView(view) { setupWebview(context, view); },
+    }, { webviewOptions: { retainContextWhenHidden: true } }),
     vscode.commands.registerCommand('scrcpyScreen.open', () => open(context)),
     vscode.commands.registerCommand('scrcpyScreen.stop', () => { stopSession(); post({ type: 'status', text: 'Stopped.', reconnect: true }); }),
     vscode.commands.registerCommand('scrcpyScreen.openExternal', () => openExternal()),
@@ -70,7 +76,7 @@ async function getTools() {
   }
 }
 
-function post(msg) { if (panel) panel.webview.postMessage(msg); }
+function post(msg) { for (const v of views) v.webview.postMessage(msg); }
 
 function stopSession() {
   generation++;
@@ -117,27 +123,42 @@ async function chooseDevice() {
   }
 }
 
-async function open(context, forcePick = false) {
-  if (panel) panel.reveal(undefined, false); else createPanel(context);
-  await connect(forcePick);
+async function open(context) {
+  if (panel) { panel.reveal(undefined, false); await connect(false); return; }
+  panel = vscode.window.createWebviewPanel('scrcpyScreen', 'Android Screen', vscode.ViewColumn.Beside,
+    { enableScripts: true, retainContextWhenHidden: true, localResourceRoots: [mediaUri(context)] });
+  panel.onDidDispose(() => { panel = undefined; });
+  setupWebview(context, panel);
 }
 
-function createPanel(context) {
-  const media = vscode.Uri.joinPath(context.extensionUri, 'media');
-  panel = vscode.window.createWebviewPanel('scrcpyScreen', 'Android Screen', vscode.ViewColumn.Beside,
-    { enableScripts: true, retainContextWhenHidden: true, localResourceRoots: [media] });
-  const w = panel.webview;
+const mediaUri = (context) => vscode.Uri.joinPath(context.extensionUri, 'media');
+
+/** Wire up a WebviewPanel or WebviewView. The session starts when the page says it is ready. */
+function setupWebview(context, owner) {
+  const media = mediaUri(context);
+  const w = owner.webview;
+  w.options = { enableScripts: true, localResourceRoots: [media] };
   const nonce = Buffer.from(String(Math.random())).toString('base64').replace(/=/g, '');
-  const html = fs.readFileSync(path.join(context.extensionPath, 'media', 'index.html'), 'utf8')
+  w.html = fs.readFileSync(path.join(context.extensionPath, 'media', 'index.html'), 'utf8')
     .replace(/{{cspSource}}/g, w.cspSource).replace(/{{nonce}}/g, nonce)
     .replace('{{script}}', w.asWebviewUri(vscode.Uri.joinPath(media, 'main.js')).toString())
     .replace('{{style}}', w.asWebviewUri(vscode.Uri.joinPath(media, 'main.css')).toString());
-  w.html = html;
-  panel.onDidDispose(() => { panel = undefined; stopSession(); }, null, context.subscriptions);
-  w.onDidReceiveMessage((m) => onWebviewMessage(context, m), null, context.subscriptions);
+  views.add(owner);
+  w.onDidReceiveMessage((m) => onWebviewMessage(context, m));
+  const changed = owner.onDidChangeViewState || owner.onDidChangeVisibility;
+  changed.call(owner, activityChanged);
+  owner.onDidDispose(() => { views.delete(owner); if (views.size) activityChanged(); else stopSession(); });
+}
+
+/** Stop streaming while nothing is visible (saves the phone's battery); resume when shown again. */
+function activityChanged() {
+  const anyVisible = [...views].some((v) => v.visible);
+  if (!anyVisible && session) { stopSession(); hiddenStop = true; }
+  else if (anyVisible && hiddenStop && !session) { hiddenStop = false; connect(false); }
 }
 
 async function connect(forcePick) {
+  hiddenStop = false;
   stopSession();
   const gen = generation;
   const stale = () => gen !== generation;
@@ -183,6 +204,7 @@ async function connect(forcePick) {
 async function onWebviewMessage(context, m) {
   const s = session;
   switch (m.type) {
+    case 'ready': await connect(false); break;
     case 'reconnect': await connect(m.pick); break;
     case 'chooseDevice': await chooseDevice(); break;
     case 'decoded': log(`webview decoded ${m.count} frames (${m.width}x${m.height})`); break;

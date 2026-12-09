@@ -2,68 +2,130 @@
   "name": "scrcpy-screen",
   "displayName": "Android Screen (scrcpy)",
   "description": "Mirror and control your Android phone inside VS Code, powered by scrcpy. Unofficial; not affiliated with the scrcpy project.",
-  "version": "0.3.2",
+  "version": "0.4.0",
   "publisher": "lakhan",
   "icon": "media/icon.png",
   "license": "MIT",
   "private": false,
-  "engines": { "vscode": "^1.85.0" },
-  "categories": ["Other", "Debuggers"],
-  "keywords": ["android", "scrcpy", "adb", "mirror", "screen", "phone", "device"],
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other",
+    "Debuggers"
+  ],
+  "keywords": [
+    "android",
+    "scrcpy",
+    "adb",
+    "mirror",
+    "screen",
+    "phone",
+    "device"
+  ],
   "main": "./src/extension.js",
-  "activationEvents": ["onStartupFinished"],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
   "contributes": {
     "commands": [
-      { "command": "scrcpyScreen.open", "title": "Open Android Screen", "category": "Android Screen" },
-      { "command": "scrcpyScreen.stop", "title": "Stop Mirroring", "category": "Android Screen" },
-      { "command": "scrcpyScreen.openExternal", "title": "Open in scrcpy Window", "category": "Android Screen" }
+      {
+        "command": "scrcpyScreen.open",
+        "title": "Open Android Screen",
+        "category": "Android Screen"
+      },
+      {
+        "command": "scrcpyScreen.stop",
+        "title": "Stop Mirroring",
+        "category": "Android Screen"
+      },
+      {
+        "command": "scrcpyScreen.openExternal",
+        "title": "Open in scrcpy Window",
+        "category": "Android Screen"
+      }
     ],
     "configuration": {
       "title": "Android Screen (scrcpy)",
       "properties": {
         "scrcpyScreen.scrcpyPath": {
-          "type": "string", "default": "",
+          "type": "string",
+          "default": "",
           "markdownDescription": "Optional. Use your own scrcpy install (folder or executable) instead of the server bundled with the extension. Also used by *Open in scrcpy Window*. Leave empty for the default."
         },
         "scrcpyScreen.adbPath": {
-          "type": "string", "default": "",
+          "type": "string",
+          "default": "",
           "markdownDescription": "Path to `adb` (file or folder). Leave empty to use `adb` from `PATH`, the Android SDK, or the copy the extension downloads."
         },
         "scrcpyScreen.serverPath": {
-          "type": "string", "default": "",
+          "type": "string",
+          "default": "",
           "markdownDescription": "Path to a `scrcpy-server` file. Leave empty to use the bundled one."
         },
         "scrcpyScreen.serverVersion": {
-          "type": "string", "default": "",
+          "type": "string",
+          "default": "",
           "markdownDescription": "Version string passed to the server. Leave empty to use the bundled server version (or your scrcpy install's version)."
         },
         "scrcpyScreen.maxSize": {
-          "type": "number", "default": 1280, "minimum": 0,
+          "type": "number",
+          "default": 1280,
+          "minimum": 0,
           "description": "Limit the longest side of the video in pixels (0 = device resolution)."
         },
         "scrcpyScreen.bitRate": {
-          "type": "number", "default": 8000000, "minimum": 500000,
+          "type": "number",
+          "default": 8000000,
+          "minimum": 500000,
           "description": "Video bit rate in bits per second."
         },
         "scrcpyScreen.maxFps": {
-          "type": "number", "default": 60, "minimum": 1,
+          "type": "number",
+          "default": 60,
+          "minimum": 1,
           "description": "Maximum frames per second."
         },
         "scrcpyScreen.stayAwake": {
-          "type": "boolean", "default": false,
+          "type": "boolean",
+          "default": false,
           "description": "Keep the phone awake while mirroring (only while plugged in)."
         },
         "scrcpyScreen.showTouches": {
-          "type": "boolean", "default": false,
+          "type": "boolean",
+          "default": false,
           "description": "Show touches on the phone while mirroring."
         }
       }
+    },
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "scrcpyScreen",
+          "title": "Android Screen",
+          "icon": "media/activity.svg"
+        }
+      ]
+    },
+    "views": {
+      "scrcpyScreen": [
+        {
+          "type": "webview",
+          "id": "scrcpyScreen.view",
+          "name": "Phone"
+        }
+      ]
     }
   },
   "scripts": {
     "test": "node test/unit.test.js",
     "package": "npx @vscode/vsce package"
   },
-  "repository": { "type": "git", "url": "https://github.com/OWNER/scrcpy-vscode.git" },
-  "bugs": { "url": "https://github.com/OWNER/scrcpy-vscode/issues" }
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/OWNER/scrcpy-vscode.git"
+  },
+  "bugs": {
+    "url": "https://github.com/OWNER/scrcpy-vscode/issues"
+  }
 }

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.0
+- Activity Bar icon: click it to see the phone in the sidebar. The editor-panel command still works; both can be open at once.
+- Streaming pauses while nothing is visible and resumes when shown again.
+
 ## 0.3.1
 - Fix: the device (gear) button did nothing because the device picker function was missing.
 

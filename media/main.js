@@ -205,4 +205,5 @@
   retry.addEventListener('click', () => { showMessage('Reconnecting…'); send({ type: 'reconnect' }); });
 
   showMessage('Starting…');
+  send({ type: 'ready' });
 })();

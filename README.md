@@ -13,7 +13,8 @@ It uses the [scrcpy](https://github.com/Genymobile/scrcpy) server that you alrea
 - A VS Code version with WebCodecs (any recent release).
 
 ## Use
-1. Run **Android Screen: Open Android Screen** from the Command Palette, or click the phone icon in the status bar.
+1. Click the phone icon in the Activity Bar (left). The phone appears in the sidebar. Drag the icon to the right-hand sidebar to keep it beside your code.
+   Or run **Android Screen: Open Android Screen** from the Command Palette (or click the status bar item) to open it as an editor tab.
 2. Pick a device if more than one is connected.
 
 | Action | How |
