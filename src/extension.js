@@ -60,7 +60,7 @@ async function getTools() {
       { modal: false }, 'Download', 'I have adb: open settings');
     if (choice === 'I have adb: open settings') vscode.commands.executeCommand('workbench.action.openSettings', 'scrcpyScreen.adbPath');
     if (choice !== 'Download') throw new Error('adb was not found. Install it, set "scrcpyScreen.adbPath", or allow the download.');
-    post({ type: 'status', text: 'Downloading adb�' });
+    post({ type: 'status', text: 'Downloading adb…' });
     await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: 'Downloading Android platform-tools' },
       async (progress) => {
         let last = 0;
@@ -77,17 +77,44 @@ function stopSession() {
   if (session) { const s = session; session = undefined; s.removeAllListeners('close'); s.close(); }
 }
 
+const SETTINGS_ITEM = '$(gear) Open extension settings…';
+
 async function pickDevice(adb, forcePick) {
   const devices = await listDevices(adb);
   if (!devices.length) throw new Error('No Android device found. Connect a phone with USB debugging on (or use adb pair / adb connect), then try again.');
-  if (devices.length === 1) return devices[0].serial;
-  const remembered = !forcePick && devices.find((d) => d.serial === lastSerial);
-  if (remembered) return remembered.serial;
-  const pick = await vscode.window.showQuickPick(
-    devices.map((d) => ({ label: d.model || d.serial, description: d.serial, serial: d.serial })),
-    { placeHolder: 'Choose the device to mirror' });
+  if (!forcePick) {
+    if (devices.length === 1) return devices[0].serial;
+    const remembered = devices.find((d) => d.serial === lastSerial);
+    if (remembered) return remembered.serial;
+  }
+  const items = devices.map((d) => ({
+    label: d.model || d.serial,
+    description: d.serial + (d.serial === lastSerial ? ' (current)' : ''),
+    serial: d.serial,
+  }));
+  items.push({ label: SETTINGS_ITEM, description: 'scrcpy path, quality, …', settings: true });
+  const pick = await vscode.window.showQuickPick(items, { placeHolder: 'Choose the device to mirror' });
   if (!pick) throw new Error('No device selected.');
+  if (pick.settings) {
+    vscode.commands.executeCommand('workbench.action.openSettings', 'scrcpyScreen');
+    throw new Error('Set what you need in Settings, then click the gear button again.');
+  }
   return pick.serial;
+}
+
+async function chooseDevice() {
+  const previous = session;
+  try {
+    const tools = await getTools();
+    const serial = await pickDevice(tools.adb, true);
+    if (previous && serial === lastSerial) return; // same device: keep the running session
+    lastSerial = serial;
+    await connect(false);
+  } catch (e) {
+    if (e.message === 'No device selected.') return;
+    if (previous) vscode.window.showWarningMessage(e.message);
+    else post({ type: 'status', text: e.message, reconnect: true, error: true });
+  }
 }
 
 async function open(context, forcePick = false) {

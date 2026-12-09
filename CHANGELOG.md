@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.3.1
+- Fix: the device (gear) button did nothing because the device picker function was missing.
+
 ## 0.3.0
 - Bundles scrcpy-server 5.0.1: no scrcpy install needed.
 - Downloads Google's platform-tools (adb) on first use if none is found (asks first).
