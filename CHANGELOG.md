@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.4.5
+- Toolbar Stop button ends mirroring and shuts down the server on the phone; Reconnect starts it again.
+
 ## 0.4.4
 - README: USB and wireless debugging setup guide and a link to the new troubleshooting guide.
 

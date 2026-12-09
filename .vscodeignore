@@ -3,3 +3,4 @@ test/**
 .vscode/**
 *.vsix
 scripts/**
+media/export-*
