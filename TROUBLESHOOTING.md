@@ -7,7 +7,7 @@ Run `adb devices` in a terminal (use the same `adb` the log shows).
 - **Empty list**: plug in the phone, unlock it, and turn on **Developer options → USB debugging**. Try another cable or port; some cables only charge.
 - **`unauthorized`**: unlock the phone and accept the "Allow USB debugging?" prompt (tick "Always allow"). If no prompt appears, revoke USB debugging authorisations in Developer options and reconnect.
 - **`offline`**: unplug and replug, or run `adb kill-server` then `adb devices`.
-- **Wireless**: on Android 11+ use **Wireless debugging → Pair device with pairing code**, then `adb pair <ip>:<pairing-port>` and `adb connect <ip>:<port>`. The phone and PC must be on the same network.
+- **Wireless**: follow "Connect your phone" in the [README](README.md#connect-your-phone). The phone and PC must be on the same network, and the connect port changes after Wireless debugging is toggled or the phone restarts.
 - Only devices in the `device` state are listed.
 
 ## "adb was not found" / the download prompt

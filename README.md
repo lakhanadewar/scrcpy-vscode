@@ -12,6 +12,38 @@ It uses the [scrcpy](https://github.com/Genymobile/scrcpy) server that you alrea
 - `adb` is needed to talk to the phone. The extension uses the one on your `PATH` or in the Android SDK. If it finds none, it asks once and downloads Google's official [platform-tools](https://developer.android.com/tools/releases/platform-tools) (about 7 MB) into its own storage folder.
 - A VS Code version with WebCodecs (any recent release).
 
+## Connect your phone
+
+**With a USB cable (simplest)**
+1. On the phone: **Settings → About phone**, tap **Build number** 7 times to unlock Developer options.
+2. **Settings → Developer options → USB debugging** on.
+3. Plug the phone in, unlock it, and accept **Allow USB debugging?**.
+
+**Wirelessly (Android 11 or newer)**
+You need the phone and the PC on the same Wi-Fi network (not a guest network with device isolation).
+1. Unlock Developer options as above, then open **Developer options → Wireless debugging** and turn it on.
+2. Tap **Pair device with pairing code**. The phone shows an address like `192.168.1.20:37215` and a 6-digit code. Keep this screen open.
+3. On the PC, in a terminal, pair once (use the code and the *pairing* address from step 2):
+   ```
+   adb pair 192.168.1.20:37215
+   ```
+   Type the 6-digit code when asked. You only do this once per PC.
+4. Go back to the main **Wireless debugging** screen. It shows **IP address & Port**, a *different* port such as `192.168.1.20:41233`. Connect to it:
+   ```
+   adb connect 192.168.1.20:41233
+   ```
+5. Run `adb devices`. The phone should show as `device`. Now click the Android Screen icon.
+
+Tips:
+- `adb` is the same tool the extension uses. If you have no `adb` on your PATH, the extension downloads one; you can run it from its storage folder:
+  - Windows: `%APPDATA%\Code\User\globalStorage\lakhanadewar.scrcpy-screen\platform-tools\adb.exe`
+  - macOS: `~/Library/Application Support/Code/User/globalStorage/lakhanadewar.scrcpy-screen/platform-tools/adb`
+  - Linux: `~/.config/Code/User/globalStorage/lakhanadewar.scrcpy-screen/platform-tools/adb`
+- The connect port changes whenever Wireless debugging is switched off and on, or the phone restarts. Repeat step 4 with the new port. Pairing (steps 2-3) is not needed again. Often `adb` reconnects by itself on the same network.
+- Wireless is a little slower than USB. If it lags, lower `scrcpyScreen.maxSize` and `scrcpyScreen.maxFps`.
+- **Android 10 or older**: connect by USB once, run `adb tcpip 5555`, unplug, then `adb connect <phone-ip>:5555` (find the IP in Settings → About phone → Status).
+- With several devices connected, use the gear button in the toolbar to choose one.
+
 ## Use
 1. Click the phone icon in the Activity Bar (left). The phone appears in the sidebar. Drag the icon to the right-hand sidebar to keep it beside your code.
    Or run **Android Screen: Open Android Screen** from the Command Palette (or click the status bar item) to open it as an editor tab.
