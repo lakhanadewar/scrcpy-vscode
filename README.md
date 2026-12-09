@@ -26,7 +26,8 @@ It uses the [scrcpy](https://github.com/Genymobile/scrcpy) server that you alrea
 | Type | Click the screen, then type |
 | Paste | `Ctrl+V` (sets the phone clipboard and pastes) |
 | Screenshot | Camera button |
-| Reconnect / choose another device | Refresh button (Shift-click to choose) |
+| Choose another device | Gear button (lists devices; also links to settings) |
+| Reconnect | Refresh button |
 
 ## Settings
 Open Settings and search for "Android Screen".

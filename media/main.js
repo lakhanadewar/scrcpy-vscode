@@ -196,6 +196,7 @@
   document.getElementById('bar').addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (!b) return;
+    if (b.dataset.act === 'device') { send({ type: 'chooseDevice' }); return; }
     if (b.dataset.act === 'reconnect') { showMessage('Reconnecting…'); send({ type: 'reconnect', pick: e.shiftKey }); return; }
     const f = ACTIONS[b.dataset.act];
     if (f) f();

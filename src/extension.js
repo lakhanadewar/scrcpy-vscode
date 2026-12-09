@@ -133,6 +133,7 @@ async function onWebviewMessage(context, m) {
   const s = session;
   switch (m.type) {
     case 'reconnect': await connect(m.pick); break;
+    case 'chooseDevice': await chooseDevice(); break;
     case 'decoded': log(`webview decoded ${m.count} frames (${m.width}x${m.height})`); break;
     case 'webviewError': log(`webview error: ${m.message}`); break;
     case 'screenshot': await saveScreenshot(m.dataUrl); break;

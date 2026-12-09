@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.0
+- Settings (gear) button in the toolbar to choose the device; the list also links to the extension settings.
+
 ## 0.1.1
 - Toolbar uses Lucide icons.
 
