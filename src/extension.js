@@ -48,7 +48,7 @@ function activate(context) {
       resolveWebviewView(view) { setupWebview(context, view); },
     }, { webviewOptions: { retainContextWhenHidden: true } }),
     vscode.commands.registerCommand('scrcpyScreen.open', () => open(context)),
-    vscode.commands.registerCommand('scrcpyScreen.stop', () => { stopSession(); post({ type: 'status', text: 'Stopped.', reconnect: true }); }),
+    vscode.commands.registerCommand('scrcpyScreen.stop', () => stopMirroring()),
     vscode.commands.registerCommand('scrcpyScreen.openExternal', () => openExternal()),
   );
   if (process.env.SCRCPY_SCREEN_AUTOOPEN) setTimeout(() => open(context), 1500); // for automated testing
@@ -81,6 +81,12 @@ function post(msg) { for (const v of views) v.webview.postMessage(msg); }
 function stopSession() {
   generation++;
   if (session) { const s = session; session = undefined; s.removeAllListeners('close'); s.close(); }
+}
+
+function stopMirroring() {
+  hiddenStop = false;
+  stopSession();
+  post({ type: 'status', text: 'Stopped.', reconnect: true });
 }
 
 const SETTINGS_ITEM = '$(gear) Open extension settings…';
@@ -206,6 +212,7 @@ async function onWebviewMessage(context, m) {
   switch (m.type) {
     case 'ready': await connect(false); break;
     case 'reconnect': await connect(m.pick); break;
+    case 'stop': stopMirroring(); break;
     case 'chooseDevice': await chooseDevice(); break;
     case 'decoded': log(`webview decoded ${m.count} frames (${m.width}x${m.height})`); break;
     case 'webviewError': log(`webview error: ${m.message}`); break;
