@@ -4,12 +4,12 @@ See and control your Android phone **inside VS Code**, in an editor panel next t
 It uses the [scrcpy](https://github.com/Genymobile/scrcpy) server that you already have installed.
 
 > Unofficial. This project is not affiliated with or endorsed by the scrcpy project or Genymobile.
-> It does not bundle scrcpy; it talks to the `scrcpy-server` file from your own scrcpy install.
+> It bundles only the unmodified `scrcpy-server` file from the official scrcpy release (see `server/`); it does not need scrcpy installed.
 
 ## Requirements
-- [scrcpy](https://github.com/Genymobile/scrcpy/releases) installed (the folder with `scrcpy` and `scrcpy-server`). On Windows, unzip the release anywhere. On macOS/Linux, `brew install scrcpy` / your package manager.
-- `adb` (comes inside the scrcpy download for Windows).
-- An Android device with **USB debugging** (or wireless debugging) on, showing in `adb devices`.
+- An Android device with **USB debugging** (or wireless debugging) turned on.
+- Nothing else to install. The extension bundles the small `scrcpy-server` file (scrcpy v5.0.1, Apache-2.0).
+- `adb` is needed to talk to the phone. The extension uses the one on your `PATH` or in the Android SDK. If it finds none, it asks once and downloads Google's official [platform-tools](https://developer.android.com/tools/releases/platform-tools) (about 7 MB) into its own storage folder.
 - A VS Code version with WebCodecs (any recent release).
 
 ## Use
@@ -32,8 +32,8 @@ It uses the [scrcpy](https://github.com/Genymobile/scrcpy) server that you alrea
 ## Settings
 Open Settings and search for "Android Screen".
 
-- `scrcpyScreen.scrcpyPath` – folder containing scrcpy (or the exe). Empty = use `PATH`.
-- `scrcpyScreen.adbPath` – path to adb. Empty = next to scrcpy, `PATH`, or the Android SDK.
+- `scrcpyScreen.scrcpyPath` – optional: use your own scrcpy install instead of the bundled server. Also used by *Open in scrcpy Window*.
+- `scrcpyScreen.adbPath` – path to adb. Empty = `PATH`, the Android SDK, or the downloaded copy.
 - `scrcpyScreen.serverPath` / `scrcpyScreen.serverVersion` – override the server file or version.
 - `scrcpyScreen.maxSize`, `bitRate`, `maxFps` – quality and latency.
 - `scrcpyScreen.stayAwake`, `showTouches`.
@@ -59,4 +59,4 @@ npx @vscode/vsce package                    # build the .vsix
 ```
 
 ## Licence
-MIT. scrcpy itself is Apache-2.0. Toolbar icons are from [Lucide](https://lucide.dev) (ISC licence).
+MIT. The bundled `server/scrcpy-server` is part of scrcpy (Apache-2.0, copyright Genymobile and contributors); its licence is in `server/LICENSE-scrcpy.txt`. Toolbar icons are from [Lucide](https://lucide.dev) (ISC licence).

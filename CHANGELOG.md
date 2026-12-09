@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.0
+- Bundles scrcpy-server 5.0.1: no scrcpy install needed.
+- Downloads Google's platform-tools (adb) on first use if none is found (asks first).
+
 ## 0.2.0
 - Settings (gear) button in the toolbar to choose the device; the list also links to the extension settings.
 

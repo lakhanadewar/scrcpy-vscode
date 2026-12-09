@@ -33,13 +33,18 @@ function fromSetting(setting, name) {
   return isFile(setting) ? setting : undefined;
 }
 
+/** scrcpy itself is optional: only used when the user points to an install, or for the external window. */
 async function findScrcpy(setting) {
   return fromSetting(setting, 'scrcpy') || (await onPath('scrcpy'));
 }
 
-async function findAdb(setting, scrcpyExe) {
+async function findAdb(setting, scrcpyExe, storageDir) {
   const s = fromSetting(setting, 'adb');
   if (s) return s;
+  if (storageDir) {
+    const dl = path.join(storageDir, 'platform-tools', exe('adb'));
+    if (isFile(dl)) return dl;
+  }
   if (scrcpyExe) {
     const beside = path.join(path.dirname(scrcpyExe), exe('adb'));
     if (isFile(beside)) return beside;
@@ -78,22 +83,33 @@ async function scrcpyVersion(scrcpyExe) {
   return m[1];
 }
 
-/** Resolve everything the session needs. Throws an Error with a user-readable message. */
-async function resolveTools(cfg) {
+/** Resolve everything the session needs. Throws an Error with a user-readable message.
+ *  Server file: setting > the scrcpy install given in settings > the copy bundled with the extension. */
+async function resolveTools(cfg, env = {}) {
   const scrcpyExe = await findScrcpy(cfg.scrcpyPath);
-  const serverPath = findServer(cfg.serverPath, scrcpyExe);
+  const userInstall = cfg.scrcpyPath ? scrcpyExe : undefined;
+  let serverPath = findServer(cfg.serverPath, userInstall);
+  let version = cfg.serverVersion;
+  if (serverPath && !version && userInstall && !cfg.serverPath) version = await scrcpyVersion(userInstall);
+  if (!serverPath && env.bundledDir) {
+    const bundled = path.join(env.bundledDir, 'scrcpy-server');
+    if (isFile(bundled)) {
+      serverPath = bundled;
+      if (!version) version = fs.readFileSync(path.join(env.bundledDir, 'VERSION'), 'utf8').trim();
+    }
+  }
   if (!serverPath) {
-    const e = new Error('Could not find scrcpy (and its scrcpy-server file). Install scrcpy, add it to PATH, or set "scrcpyScreen.scrcpyPath".');
+    const e = new Error('Could not find the scrcpy-server file. Reinstall the extension or set "scrcpyScreen.serverPath".');
     e.code = 'NO_SCRCPY';
     throw e;
   }
-  const adb = await findAdb(cfg.adbPath, scrcpyExe);
+  const adb = await findAdb(cfg.adbPath, scrcpyExe, env.storageDir);
   if (!adb) {
-    const e = new Error('Could not find adb. Install Android platform-tools, add adb to PATH, or set "scrcpyScreen.adbPath".');
+    const e = new Error('adb was not found. It is needed to talk to the phone.');
     e.code = 'NO_ADB';
     throw e;
   }
-  const version = cfg.serverVersion || (scrcpyExe ? await scrcpyVersion(scrcpyExe) : undefined);
+  if (!version && scrcpyExe) version = await scrcpyVersion(scrcpyExe);
   if (!version) {
     const e = new Error('Could not work out the scrcpy server version. Set "scrcpyScreen.serverVersion".');
     e.code = 'NO_VERSION';

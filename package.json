@@ -2,7 +2,7 @@
   "name": "scrcpy-screen",
   "displayName": "Android Screen (scrcpy)",
   "description": "Mirror and control your Android phone inside VS Code, powered by scrcpy. Unofficial; not affiliated with the scrcpy project.",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "publisher": "lakhan",
   "license": "MIT",
   "private": false,
@@ -22,19 +22,19 @@
       "properties": {
         "scrcpyScreen.scrcpyPath": {
           "type": "string", "default": "",
-          "markdownDescription": "Folder containing `scrcpy` and `scrcpy-server`, or the full path to the scrcpy executable. Leave empty to use `scrcpy` from `PATH`."
+          "markdownDescription": "Optional. Use your own scrcpy install (folder or executable) instead of the server bundled with the extension. Also used by *Open in scrcpy Window*. Leave empty for the default."
         },
         "scrcpyScreen.adbPath": {
           "type": "string", "default": "",
-          "markdownDescription": "Path to `adb` (file or folder). Leave empty to use the one next to scrcpy, on `PATH`, or in the Android SDK."
+          "markdownDescription": "Path to `adb` (file or folder). Leave empty to use `adb` from `PATH`, the Android SDK, or the copy the extension downloads."
         },
         "scrcpyScreen.serverPath": {
           "type": "string", "default": "",
-          "markdownDescription": "Path to the `scrcpy-server` file. Leave empty to find it next to scrcpy."
+          "markdownDescription": "Path to a `scrcpy-server` file. Leave empty to use the bundled one."
         },
         "scrcpyScreen.serverVersion": {
           "type": "string", "default": "",
-          "markdownDescription": "Version string passed to the server. Leave empty to read it from `scrcpy --version`."
+          "markdownDescription": "Version string passed to the server. Leave empty to use the bundled server version (or your scrcpy install's version)."
         },
         "scrcpyScreen.maxSize": {
           "type": "number", "default": 1280, "minimum": 0,

@@ -5,6 +5,7 @@ const path = require('path');
 const { spawn } = require('child_process');
 const { resolveTools, listDevices } = require('./tools');
 const { Session } = require('./session');
+const { downloadAdb } = require('./adbDownload');
 
 /** @type {vscode.WebviewPanel | undefined} */
 let panel;
@@ -12,6 +13,7 @@ let session;
 let generation = 0;
 let output;
 let lastSerial;
+let extCtx;
 
 const debugFile = process.env.SCRCPY_SCREEN_DEBUG_LOG;
 function log(msg) {
@@ -29,6 +31,7 @@ const cfg = () => {
 };
 
 function activate(context) {
+  extCtx = context;
   output = vscode.window.createOutputChannel('Android Screen');
   const status = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 0);
   status.text = '$(device-mobile) Android';
@@ -43,6 +46,28 @@ function activate(context) {
     vscode.commands.registerCommand('scrcpyScreen.openExternal', () => openExternal()),
   );
   if (process.env.SCRCPY_SCREEN_AUTOOPEN) setTimeout(() => open(context), 1500); // for automated testing
+}
+
+/** Finds server + adb. If adb is missing, offers (once per request) to download Google's platform-tools. */
+async function getTools() {
+  const env = { bundledDir: path.join(extCtx.extensionPath, 'server'), storageDir: extCtx.globalStorageUri.fsPath };
+  try {
+    return await resolveTools(cfg(), env);
+  } catch (e) {
+    if (e.code !== 'NO_ADB') throw e;
+    const choice = await vscode.window.showInformationMessage(
+      'Android Screen needs adb to talk to your phone. Download Google\'s official Android platform-tools (about 7 MB, from dl.google.com) now? It is saved inside this extension\'s storage.',
+      { modal: false }, 'Download', 'I have adb: open settings');
+    if (choice === 'I have adb: open settings') vscode.commands.executeCommand('workbench.action.openSettings', 'scrcpyScreen.adbPath');
+    if (choice !== 'Download') throw new Error('adb was not found. Install it, set "scrcpyScreen.adbPath", or allow the download.');
+    post({ type: 'status', text: 'Downloading adb…' });
+    await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: 'Downloading Android platform-tools' },
+      async (progress) => {
+        let last = 0;
+        await downloadAdb(env.storageDir, (f) => { const pct = Math.round(f * 100); progress.report({ increment: pct - last }); last = pct; });
+      });
+    return resolveTools(cfg(), env);
+  }
 }
 
 function post(msg) { if (panel) panel.webview.postMessage(msg); }
@@ -91,7 +116,7 @@ async function connect(forcePick) {
   const stale = () => gen !== generation;
   try {
     post({ type: 'status', text: 'Looking for scrcpy and adbâ€¦' });
-    const tools = await resolveTools(cfg());
+    const tools = await getTools();
     if (stale()) return;
     const serial = await pickDevice(tools.adb, forcePick);
     if (stale()) return;
@@ -121,10 +146,9 @@ async function connect(forcePick) {
     if (stale()) return;
     log(`error: ${e.message}`);
     post({ type: 'status', text: e.message, reconnect: true, error: true });
-    if (e.code === 'NO_SCRCPY' || e.code === 'NO_ADB') {
-      const choice = await vscode.window.showErrorMessage(e.message, 'Open Settings', 'Get scrcpy');
+    if (e.code === 'NO_SCRCPY') {
+      const choice = await vscode.window.showErrorMessage(e.message, 'Open Settings');
       if (choice === 'Open Settings') vscode.commands.executeCommand('workbench.action.openSettings', 'scrcpyScreen');
-      if (choice === 'Get scrcpy') vscode.env.openExternal(vscode.Uri.parse('https://github.com/Genymobile/scrcpy/releases'));
     }
   }
 }
@@ -170,8 +194,8 @@ async function saveScreenshot(dataUrl) {
 
 async function openExternal() {
   try {
-    const tools = await resolveTools(cfg());
-    if (!tools.scrcpyExe) throw new Error('scrcpy executable not found.');
+    const tools = await getTools();
+    if (!tools.scrcpyExe) throw new Error('"Open in scrcpy Window" needs scrcpy installed (on PATH, or set "scrcpyScreen.scrcpyPath"). The in-editor view does not need it.');
     const serial = await pickDevice(tools.adb, false);
     spawn(tools.scrcpyExe, ['-s', serial], { detached: true, stdio: 'ignore', windowsHide: false }).unref();
   } catch (e) { vscode.window.showErrorMessage(e.message); }
