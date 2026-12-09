@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.4.2
+- Toolbar is now a vertical column beside the phone, so the screen gets the full height of the sidebar.
+
 ## 0.4.1
 - Activity Bar and extension icons now use Lucide's monitor-smartphone icon.
 
