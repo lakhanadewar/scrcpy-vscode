@@ -123,9 +123,9 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/OWNER/scrcpy-vscode.git"
+    "url": "https://github.com/lakhanadewar/scrcpy-vscode.git"
   },
   "bugs": {
-    "url": "https://github.com/OWNER/scrcpy-vscode/issues"
+    "url": "https://github.com/lakhanadewar/scrcpy-vscode/issues"
   }
 }
