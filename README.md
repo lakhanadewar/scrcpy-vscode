@@ -19,14 +19,14 @@ It uses the [scrcpy](https://github.com/Genymobile/scrcpy) server that you alrea
 | Action | How |
 |---|---|
 | Tap / swipe | Left mouse button |
-| Back | Right click, or the ◀ button, or `Esc` |
-| Home | Middle click, or the ● button, or `Ctrl+H` |
-| Recent apps | ■ button, or `Ctrl+S` |
+| Back | Right click, or the back button, or `Esc` |
+| Home | Middle click, or the home button, or `Ctrl+H` |
+| Recent apps | Square button, or `Ctrl+S` |
 | Scroll | Mouse wheel |
 | Type | Click the screen, then type |
 | Paste | `Ctrl+V` (sets the phone clipboard and pastes) |
-| Screenshot | 📷 button |
-| Reconnect / choose another device | ↻ button (Shift-click to choose) |
+| Screenshot | Camera button |
+| Reconnect / choose another device | Refresh button (Shift-click to choose) |
 
 ## Settings
 Open Settings and search for "Android Screen".
@@ -58,4 +58,4 @@ npx @vscode/vsce package                    # build the .vsix
 ```
 
 ## Licence
-MIT. scrcpy itself is Apache-2.0.
+MIT. scrcpy itself is Apache-2.0. Toolbar icons are from [Lucide](https://lucide.dev) (ISC licence).
