@@ -30,6 +30,9 @@ It uses the [scrcpy](https://github.com/Genymobile/scrcpy) server that you alrea
 | Choose another device | Gear button (lists devices; also links to settings) |
 | Reconnect | Refresh button |
 
+## Troubleshooting
+Something not working? See the [troubleshooting guide](https://github.com/lakhanadewar/scrcpy-vscode/blob/main/TROUBLESHOOTING.md): no device, adb missing, black screen, taps not working (Xiaomi), lag and more.
+
 ## Settings
 Open Settings and search for "Android Screen".
 
