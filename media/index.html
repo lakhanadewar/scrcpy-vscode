@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src {{cspSource}} data: blob:; style-src {{cspSource}}; script-src 'nonce-{{nonce}}';">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="{{style}}">
+  <title>Android Screen</title>
+</head>
+<body>
+  <div id="bar">
+    <button data-act="back" title="Back (right-click on screen)">◀</button>
+    <button data-act="home" title="Home (middle-click on screen)">●</button>
+    <button data-act="recents" title="Recent apps">■</button>
+    <span class="sep"></span>
+    <button data-act="volDown" title="Volume down">🔉</button>
+    <button data-act="volUp" title="Volume up">🔊</button>
+    <button data-act="power" title="Power / screen on-off">⏻</button>
+    <span class="sep"></span>
+    <button data-act="rotate" title="Rotate device">⟳</button>
+    <button data-act="notifications" title="Notification panel">🔔</button>
+    <button data-act="screenshot" title="Save screenshot">📷</button>
+    <button data-act="reconnect" title="Reconnect (Shift-click: choose device)">↻</button>
+  </div>
+  <div id="stage">
+    <canvas id="screen" tabindex="0"></canvas>
+    <div id="overlay"><div id="msg">Starting…</div><button id="retry" hidden>Reconnect</button></div>
+  </div>
+  <div id="foot"><span id="name"></span><span id="info"></span></div>
+  <script nonce="{{nonce}}" src="{{script}}"></script>
+</body>
+</html>

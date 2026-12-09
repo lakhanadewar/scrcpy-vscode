@@ -1,0 +1,68 @@
+{
+  "name": "scrcpy-screen",
+  "displayName": "Android Screen (scrcpy)",
+  "description": "Mirror and control your Android phone inside VS Code, powered by scrcpy. Unofficial; not affiliated with the scrcpy project.",
+  "version": "0.1.0",
+  "publisher": "lakhan",
+  "license": "MIT",
+  "private": false,
+  "engines": { "vscode": "^1.85.0" },
+  "categories": ["Other", "Debuggers"],
+  "keywords": ["android", "scrcpy", "adb", "mirror", "screen", "phone", "device"],
+  "main": "./src/extension.js",
+  "activationEvents": ["onStartupFinished"],
+  "contributes": {
+    "commands": [
+      { "command": "scrcpyScreen.open", "title": "Open Android Screen", "category": "Android Screen" },
+      { "command": "scrcpyScreen.stop", "title": "Stop Mirroring", "category": "Android Screen" },
+      { "command": "scrcpyScreen.openExternal", "title": "Open in scrcpy Window", "category": "Android Screen" }
+    ],
+    "configuration": {
+      "title": "Android Screen (scrcpy)",
+      "properties": {
+        "scrcpyScreen.scrcpyPath": {
+          "type": "string", "default": "",
+          "markdownDescription": "Folder containing `scrcpy` and `scrcpy-server`, or the full path to the scrcpy executable. Leave empty to use `scrcpy` from `PATH`."
+        },
+        "scrcpyScreen.adbPath": {
+          "type": "string", "default": "",
+          "markdownDescription": "Path to `adb` (file or folder). Leave empty to use the one next to scrcpy, on `PATH`, or in the Android SDK."
+        },
+        "scrcpyScreen.serverPath": {
+          "type": "string", "default": "",
+          "markdownDescription": "Path to the `scrcpy-server` file. Leave empty to find it next to scrcpy."
+        },
+        "scrcpyScreen.serverVersion": {
+          "type": "string", "default": "",
+          "markdownDescription": "Version string passed to the server. Leave empty to read it from `scrcpy --version`."
+        },
+        "scrcpyScreen.maxSize": {
+          "type": "number", "default": 1280, "minimum": 0,
+          "description": "Limit the longest side of the video in pixels (0 = device resolution)."
+        },
+        "scrcpyScreen.bitRate": {
+          "type": "number", "default": 8000000, "minimum": 500000,
+          "description": "Video bit rate in bits per second."
+        },
+        "scrcpyScreen.maxFps": {
+          "type": "number", "default": 60, "minimum": 1,
+          "description": "Maximum frames per second."
+        },
+        "scrcpyScreen.stayAwake": {
+          "type": "boolean", "default": false,
+          "description": "Keep the phone awake while mirroring (only while plugged in)."
+        },
+        "scrcpyScreen.showTouches": {
+          "type": "boolean", "default": false,
+          "description": "Show touches on the phone while mirroring."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "test": "node test/unit.test.js",
+    "package": "npx @vscode/vsce package"
+  },
+  "repository": { "type": "git", "url": "https://github.com/OWNER/scrcpy-vscode.git" },
+  "bugs": { "url": "https://github.com/OWNER/scrcpy-vscode/issues" }
+}

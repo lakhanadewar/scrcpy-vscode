@@ -1,0 +1,181 @@
+'use strict';
+const vscode = require('vscode');
+const fs = require('fs');
+const path = require('path');
+const { spawn } = require('child_process');
+const { resolveTools, listDevices } = require('./tools');
+const { Session } = require('./session');
+
+/** @type {vscode.WebviewPanel | undefined} */
+let panel;
+let session;
+let generation = 0;
+let output;
+let lastSerial;
+
+const debugFile = process.env.SCRCPY_SCREEN_DEBUG_LOG;
+function log(msg) {
+  output.appendLine(msg);
+  if (debugFile) { try { fs.appendFileSync(debugFile, `${new Date().toISOString()} ${msg}\n`); } catch { /* ignore */ } }
+}
+
+const cfg = () => {
+  const c = vscode.workspace.getConfiguration('scrcpyScreen');
+  return {
+    scrcpyPath: c.get('scrcpyPath'), adbPath: c.get('adbPath'), serverPath: c.get('serverPath'),
+    serverVersion: c.get('serverVersion'), maxSize: c.get('maxSize'), bitRate: c.get('bitRate'),
+    maxFps: c.get('maxFps'), stayAwake: c.get('stayAwake'), showTouches: c.get('showTouches'),
+  };
+};
+
+function activate(context) {
+  output = vscode.window.createOutputChannel('Android Screen');
+  const status = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 0);
+  status.text = '$(device-mobile) Android';
+  status.tooltip = 'Open Android Screen';
+  status.command = 'scrcpyScreen.open';
+  status.show();
+
+  context.subscriptions.push(
+    output, status,
+    vscode.commands.registerCommand('scrcpyScreen.open', () => open(context)),
+    vscode.commands.registerCommand('scrcpyScreen.stop', () => { stopSession(); post({ type: 'status', text: 'Stopped.', reconnect: true }); }),
+    vscode.commands.registerCommand('scrcpyScreen.openExternal', () => openExternal()),
+  );
+  if (process.env.SCRCPY_SCREEN_AUTOOPEN) setTimeout(() => open(context), 1500); // for automated testing
+}
+
+function post(msg) { if (panel) panel.webview.postMessage(msg); }
+
+function stopSession() {
+  generation++;
+  if (session) { const s = session; session = undefined; s.removeAllListeners('close'); s.close(); }
+}
+
+async function pickDevice(adb, forcePick) {
+  const devices = await listDevices(adb);
+  if (!devices.length) throw new Error('No Android device found. Connect a phone with USB debugging on (or use adb pair / adb connect), then try again.');
+  if (devices.length === 1) return devices[0].serial;
+  const remembered = !forcePick && devices.find((d) => d.serial === lastSerial);
+  if (remembered) return remembered.serial;
+  const pick = await vscode.window.showQuickPick(
+    devices.map((d) => ({ label: d.model || d.serial, description: d.serial, serial: d.serial })),
+    { placeHolder: 'Choose the device to mirror' });
+  if (!pick) throw new Error('No device selected.');
+  return pick.serial;
+}
+
+async function open(context, forcePick = false) {
+  if (panel) panel.reveal(undefined, false); else createPanel(context);
+  await connect(forcePick);
+}
+
+function createPanel(context) {
+  const media = vscode.Uri.joinPath(context.extensionUri, 'media');
+  panel = vscode.window.createWebviewPanel('scrcpyScreen', 'Android Screen', vscode.ViewColumn.Beside,
+    { enableScripts: true, retainContextWhenHidden: true, localResourceRoots: [media] });
+  const w = panel.webview;
+  const nonce = Buffer.from(String(Math.random())).toString('base64').replace(/=/g, '');
+  const html = fs.readFileSync(path.join(context.extensionPath, 'media', 'index.html'), 'utf8')
+    .replace(/{{cspSource}}/g, w.cspSource).replace(/{{nonce}}/g, nonce)
+    .replace('{{script}}', w.asWebviewUri(vscode.Uri.joinPath(media, 'main.js')).toString())
+    .replace('{{style}}', w.asWebviewUri(vscode.Uri.joinPath(media, 'main.css')).toString());
+  w.html = html;
+  panel.onDidDispose(() => { panel = undefined; stopSession(); }, null, context.subscriptions);
+  w.onDidReceiveMessage((m) => onWebviewMessage(context, m), null, context.subscriptions);
+}
+
+async function connect(forcePick) {
+  stopSession();
+  const gen = generation;
+  const stale = () => gen !== generation;
+  try {
+    post({ type: 'status', text: 'Looking for scrcpy and adb…' });
+    const tools = await resolveTools(cfg());
+    if (stale()) return;
+    const serial = await pickDevice(tools.adb, forcePick);
+    if (stale()) return;
+    lastSerial = serial;
+    log(`adb: ${tools.adb}\nserver: ${tools.serverPath} (${tools.version})\ndevice: ${serial}`);
+
+    const c = cfg();
+    const s = new Session({ ...tools, serial, maxSize: c.maxSize, bitRate: c.bitRate, maxFps: c.maxFps,
+      stayAwake: c.stayAwake, showTouches: c.showTouches });
+    session = s;
+    let frames = 0;
+    s.on('status', (t) => post({ type: 'status', text: t }));
+    s.on('log', (l) => log(`[server] ${l}`));
+    s.on('meta', (m) => { post({ type: 'meta', name: m.name, codec: m.codec }); log(`meta ${JSON.stringify(m)}`); });
+    s.on('size', (m) => { post({ type: 'size', width: m.width, height: m.height }); log(`size ${m.width}x${m.height}`); });
+    s.on('packet', (p) => {
+      if (++frames === 1) log('first video packet');
+      post({ type: 'packet', config: p.config, key: p.key, data: new Uint8Array(p.data) });
+    });
+    s.on('close', (err) => {
+      if (session === s) session = undefined;
+      log(`session closed${err ? `: ${err.message}` : ''}`);
+      post({ type: 'status', text: err ? `Disconnected: ${err.message}` : 'Disconnected.', reconnect: true });
+    });
+    await s.start();
+  } catch (e) {
+    if (stale()) return;
+    log(`error: ${e.message}`);
+    post({ type: 'status', text: e.message, reconnect: true, error: true });
+    if (e.code === 'NO_SCRCPY' || e.code === 'NO_ADB') {
+      const choice = await vscode.window.showErrorMessage(e.message, 'Open Settings', 'Get scrcpy');
+      if (choice === 'Open Settings') vscode.commands.executeCommand('workbench.action.openSettings', 'scrcpyScreen');
+      if (choice === 'Get scrcpy') vscode.env.openExternal(vscode.Uri.parse('https://github.com/Genymobile/scrcpy/releases'));
+    }
+  }
+}
+
+async function onWebviewMessage(context, m) {
+  const s = session;
+  switch (m.type) {
+    case 'reconnect': await connect(m.pick); break;
+    case 'decoded': log(`webview decoded ${m.count} frames (${m.width}x${m.height})`); break;
+    case 'webviewError': log(`webview error: ${m.message}`); break;
+    case 'screenshot': await saveScreenshot(m.dataUrl); break;
+    default: break;
+  }
+  if (!s) return;
+  switch (m.type) {
+    case 'touch': s.touch(m.action, m.x, m.y, m.w, m.h); break;
+    case 'scroll': s.scroll(m.x, m.y, m.w, m.h, m.hs, m.vs); break;
+    case 'key': s.key(m.action, m.keycode, m.meta || 0); break;
+    case 'tapKey': s.tapKey(m.keycode); break;
+    case 'text': s.text(m.text); break;
+    case 'paste': s.setClipboard(m.text, true); break;
+    case 'back': s.backOrScreenOn(); break;
+    case 'notifications': s.expandNotifications(); break;
+    case 'rotate': s.rotate(); break;
+    default: break;
+  }
+}
+
+async function saveScreenshot(dataUrl) {
+  const m = /^data:image\/png;base64,(.+)$/.exec(dataUrl || '');
+  if (!m) return;
+  const folder = vscode.workspace.workspaceFolders && vscode.workspace.workspaceFolders[0].uri.fsPath;
+  const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+  const target = await vscode.window.showSaveDialog({
+    defaultUri: vscode.Uri.file(path.join(folder || require('os').homedir(), `android-${stamp}.png`)),
+    filters: { PNG: ['png'] },
+  });
+  if (!target) return;
+  await vscode.workspace.fs.writeFile(target, Buffer.from(m[1], 'base64'));
+  vscode.window.showInformationMessage(`Saved ${path.basename(target.fsPath)}`);
+}
+
+async function openExternal() {
+  try {
+    const tools = await resolveTools(cfg());
+    if (!tools.scrcpyExe) throw new Error('scrcpy executable not found.');
+    const serial = await pickDevice(tools.adb, false);
+    spawn(tools.scrcpyExe, ['-s', serial], { detached: true, stdio: 'ignore', windowsHide: false }).unref();
+  } catch (e) { vscode.window.showErrorMessage(e.message); }
+}
+
+function deactivate() { stopSession(); }
+
+module.exports = { activate, deactivate };
