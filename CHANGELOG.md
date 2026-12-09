@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.4.4
+- README: USB and wireless debugging setup guide and a link to the new troubleshooting guide.
+
 ## 0.4.3
 - Publisher set to lakhanadewar for the Marketplace.
 
